@@ -42,7 +42,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	database, err := db.InitDB(constants.DataDB)
+	database, err := db.InitDB()
 	if err != nil {
 		fmt.Println("Error initializing database:", err)
 		os.Exit(1)

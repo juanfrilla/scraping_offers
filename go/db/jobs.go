@@ -14,23 +14,23 @@ func SaveJobs(database *sql.DB, jobs []models.ScrapedJob) error {
 	}
 
 	query := `
-INSERT INTO jobs (
-    title, company, location, url, date_posted,
-    modality, platform, keyword_appeared, logo_url, external_id,
-    updated_at
-)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch())
-ON CONFLICT(platform, external_id) DO UPDATE SET
-    title            = excluded.title,
-    company          = excluded.company,
-    location         = excluded.location,
-    url              = excluded.url,
-    date_posted      = excluded.date_posted,
-    modality         = excluded.modality,
-    keyword_appeared = excluded.keyword_appeared,
-    logo_url         = excluded.logo_url,
-    updated_at       = unixepoch();
-`
+		INSERT INTO public.jobs (
+			title, company, location, url, date_posted,
+			modality, platform, keyword_appeared, logo_url, external_id,
+			updated_at
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+		ON CONFLICT (platform, external_id) DO UPDATE SET
+			title            = EXCLUDED.title,
+			company          = EXCLUDED.company,
+			location         = EXCLUDED.location,
+			url              = EXCLUDED.url,
+			date_posted      = EXCLUDED.date_posted,
+			modality         = EXCLUDED.modality,
+			keyword_appeared = EXCLUDED.keyword_appeared,
+			logo_url         = EXCLUDED.logo_url,
+			updated_at       = NOW();
+	`
 
 	tx, err := database.Begin()
 	if err != nil {
@@ -60,7 +60,7 @@ ON CONFLICT(platform, external_id) DO UPDATE SET
 		var datePosted any
 
 		if !job.DatePosted.IsZero() {
-			datePosted = job.DatePosted.UTC().Unix()
+			datePosted = job.DatePosted.UTC()
 		}
 
 		_, err := stmt.Exec(
@@ -88,30 +88,52 @@ ON CONFLICT(platform, external_id) DO UPDATE SET
 	return nil
 }
 
-func DeleteJobsNotUpdatedToday(database *sql.DB, now time.Time, loc *time.Location) (int64, error) {
+func DeleteJobsNotUpdatedToday(
+	database *sql.DB,
+	now time.Time,
+	loc *time.Location,
+) (int64, error) {
+	if loc == nil {
+		return 0, fmt.Errorf("location cannot be nil")
+	}
+
 	now = now.In(loc)
-	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+
+	startOfDay := time.Date(
+		now.Year(), now.Month(), now.Day(),
+		0, 0, 0, 0, loc,
+	)
+
 	startOfNextDay := startOfDay.AddDate(0, 0, 1)
 
 	const query = `
-        DELETE FROM jobs
-        WHERE updated_at IS NULL
-           OR updated_at <  ?
-           OR updated_at >= ?
-    `
-	res, err := database.Exec(query, startOfDay.Unix(), startOfNextDay.Unix())
+		DELETE FROM public.jobs
+		WHERE updated_at < $1
+		   OR updated_at >= $2;
+	`
+
+	res, err := database.Exec(
+		query,
+		startOfDay.UTC(),
+		startOfNextDay.UTC(),
+	)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("deleting outdated jobs: %w", err)
 	}
+
 	return res.RowsAffected()
 }
 
 func GetJobsCount(database *sql.DB) (int, error) {
 	var count int
 
-	err := database.QueryRow("SELECT COUNT(*) FROM jobs").Scan(&count)
+	err := database.QueryRow(`
+		SELECT COUNT(*)
+		FROM public.jobs;
+	`).Scan(&count)
+
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("getting jobs count: %w", err)
 	}
 
 	return count, nil

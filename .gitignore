@@ -8,3 +8,4 @@ last_scraped.json
 __debug*
 /debug
 jobs.db
+node_modules/
