@@ -7,11 +7,6 @@ import (
 	"scraping_offers/go/constants"
 	"scraping_offers/go/db"
 	"scraping_offers/go/models"
-	"scraping_offers/go/scrapers/ashby"
-	"scraping_offers/go/scrapers/empleate"
-	"scraping_offers/go/scrapers/infojobs"
-	"scraping_offers/go/scrapers/linkedin"
-	"scraping_offers/go/scrapers/remoterocketship"
 	"scraping_offers/go/scrapers/simplyhired"
 	"scraping_offers/go/utils"
 	"time"
@@ -52,12 +47,12 @@ func main() {
 	os.MkdirAll("data", 0755)
 	os.MkdirAll("debug", 0755)
 	scrapers := []Scraper{
-		linkedin.NewLinkedinScraper(),
-		infojobs.NewInfojobsScraper(),
-		ashby.NewAshbyScraper(),
-		remoterocketship.NewRemoteRocketshipScraper(),
+		// linkedin.NewLinkedinScraper(),
+		// infojobs.NewInfojobsScraper(),
+		// ashby.NewAshbyScraper(),
+		// remoterocketship.NewRemoteRocketshipScraper(),
 		// remoteok.NewRemoteOKScraper(),
-		empleate.NewEmpleateScraper(),
+		//empleate.NewEmpleateScraper(),
 	}
 
 	if utils.IsLocal() {
@@ -153,10 +148,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := utils.UpdateLastScraped(); err != nil {
-		fmt.Println("Error updating last scraped:", err)
-		os.Exit(1)
-	}
 	if deleted, err = db.DeleteJobsNotUpdatedToday(database, time.Now(), canaryLoc); err != nil {
 		fmt.Println("Error deleting jobs:", err)
 		os.Exit(1)

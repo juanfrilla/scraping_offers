@@ -201,19 +201,6 @@ func SaveDebugHTML(prefix, id, html string) {
 	os.WriteFile(filename, []byte(html), 0644)
 }
 
-func UpdateLastScraped() error {
-	data := map[string]string{
-		"date": time.Now().Format("2006-01-02"),
-	}
-
-	jsonData, err := json.MarshalIndent(data, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	return os.WriteFile(constants.LastScrapedFile, jsonData, 0644)
-}
-
 func Slugify(value string) string {
 	value = strings.ToLower(value)
 	value = strings.ReplaceAll(value, " ", "_")

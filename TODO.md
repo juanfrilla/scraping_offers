@@ -12,4 +12,4 @@
 # poner las carpetas que se crean en las constantes
 
 
-# arreglar formatos de fecha para insertar en la bbdd
+# workday, lever y yc combinator

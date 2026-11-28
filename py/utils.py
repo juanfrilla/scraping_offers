@@ -19,19 +19,5 @@ def read_json(filename):
         return info
 
 
-def last_scraped_today() -> bool:
-    if not os.path.exists(LAST_SCRAPED_FILE):
-        return False
-
-    try:
-        with open(LAST_SCRAPED_FILE, "r") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return False
-
-    last_date = data.get("date")
-    return last_date == str(date.today())
-
-
 def normalize_string(s: str) -> str:
     return s.title().strip()

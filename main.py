@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 
 from py.constants import DATABASE_FILE, LOG_DIR
 from py.db import get_jobs
-from py.utils import last_scraped_today
 
 load_dotenv()
 
@@ -20,7 +19,7 @@ def get_scraper_lock():
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_jobs_data() -> list:
     """Obtiene los jobs directamente del JSON del repositorio."""
-    if last_scraped_today() and os.path.exists(DATABASE_FILE):
+    if os.path.exists(DATABASE_FILE):
         return get_jobs(DATABASE_FILE)
 
     return []
