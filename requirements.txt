@@ -1,2 +1,3 @@
 streamlit
 dotenv
+psycopg-binary
