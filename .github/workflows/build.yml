@@ -58,8 +58,11 @@ jobs:
       - name: Install Python dependencies
         run: uv pip install --python .venv/bin/python -r requirements.txt
 
+      - name: Validate Python syntax
+        run: uv run --no-sync python -m compileall -q .
+
       - name: Validate Streamlit app imports
-        run: uv run --no-sync python -m py_compile main.py
+        run: uv run --no-sync python -c "import main"
 
       # -------------------------
       # CHECK PUBLIC IP
