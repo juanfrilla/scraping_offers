@@ -19,6 +19,9 @@ def get_scraper_lock():
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_jobs_data() -> list:
     """Obtiene los jobs directamente del JSON del repositorio."""
+    env = os.getenv("ENV", "test")
+    if env == "test":
+        return []
     return get_jobs()
 
 
