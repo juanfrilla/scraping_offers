@@ -148,7 +148,8 @@ func (ls *LinkedinScraper) retrieveOffers() ([]string, error) {
 
 func (ls *LinkedinScraper) makeRequest(urlStr string, maxRetries int) (*client.Response, error) {
 	retries := 0
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	for retries < maxRetries {
 		ls.Logger.Printf("Requesting %s with impersonate %s", urlStr, ls.impersonate)
 		resp, err := ls.Session.Get(ctx, urlStr, nil)

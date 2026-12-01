@@ -1,11 +1,11 @@
 import os
 import threading
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import streamlit as st
 from dotenv import load_dotenv
 
-from py.constants import DATABASE_FILE, LOG_DIR
+from py.constants import LOG_DIR
 from py.db import get_jobs
 
 load_dotenv()
@@ -19,10 +19,7 @@ def get_scraper_lock():
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_jobs_data() -> list:
     """Obtiene los jobs directamente del JSON del repositorio."""
-    if os.path.exists(DATABASE_FILE):
-        return get_jobs(DATABASE_FILE)
-
-    return []
+    return get_jobs()
 
 
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -63,11 +60,7 @@ jobs_after_location = [
 modalities = sorted(list({j.get("modality", "N/A") for j in jobs_after_location}))
 selected_modality = st.sidebar.selectbox("Modality", ["All"] + modalities)
 
-job_dates = [
-    datetime.fromtimestamp(job["date_posted"]).date()
-    for job in jobs
-    if job.get("date_posted")
-]
+job_dates = [(job["date_posted"]).date() for job in jobs if job.get("date_posted")]
 
 min_date = min(job_dates) if job_dates else date.today()
 max_date = max(job_dates) if job_dates else date.today()
@@ -91,13 +84,13 @@ filtered_jobs = [
     if (selected_modality == "All" or job.get("modality") == selected_modality)
     and (
         (not start_date or not end_date)
-        or (start_date <= datetime.fromtimestamp(job["date_posted"]).date() <= end_date)
+        or (start_date <= job["date_posted"].date() <= end_date)
     )
 ]
 
 sorted_jobs_by_datetime = sorted(
     filtered_jobs,
-    key=lambda x: datetime.fromtimestamp(x["date_posted"]),
+    key=lambda x: x["date_posted"],
     reverse=True,
 )
 
@@ -112,11 +105,13 @@ for job in sorted_jobs_by_datetime:
     date_posted = "N/A"
 
     if raw_date:
-        posted_dt = datetime.fromtimestamp(int(raw_date), tz=UTC)
         now = datetime.now(UTC)
 
-        is_new = 0 <= (now - posted_dt).total_seconds() < 3 * 24 * 60 * 60
-        date_posted = posted_dt.strftime("%d/%m/%Y")
+        if raw_date.tzinfo is None:
+            raw_date = raw_date.replace(tzinfo=UTC)
+
+        is_new = timedelta(0) <= (now - raw_date) < timedelta(days=3)
+        date_posted = raw_date.strftime("%d/%m/%Y")
 
     with st.container():
         title = job.get("title", "No title")

@@ -12,6 +12,7 @@ import (
 	"scraping_offers/go/constants"
 	"scraping_offers/go/models"
 	"scraping_offers/go/utils"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/sardanioss/httpcloak/client"
@@ -40,7 +41,8 @@ func (ls *AshbyScraper) Name() string {
 	return ls.ScraperName
 }
 func (s *AshbyScraper) githubAshbyRequest() (*client.Response, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	url := "https://github.com/george-kozlitin/ats-jobs-directory/blob/main/directory-ashby.json"
 	return s.Session.Get(ctx, url, nil)
 
@@ -70,8 +72,11 @@ func (s *AshbyScraper) retrieveCompanyJobs(slug string) (*AshbyJobsList, error) 
 		"pragma":          {"no-cache"},
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
 	resp, err := s.Session.Get(
-		context.Background(),
+		ctx,
 		parsedURL.String(),
 		headers,
 	)

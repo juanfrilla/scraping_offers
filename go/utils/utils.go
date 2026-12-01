@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/joho/godotenv"
 )
 
 type HTMLNode interface {
@@ -205,4 +206,16 @@ func Slugify(value string) string {
 	value = strings.ToLower(value)
 	value = strings.ReplaceAll(value, " ", "_")
 	return value
+}
+
+func InitConfig() error {
+	if err := constants.InitPaths(); err != nil {
+		return fmt.Errorf("initializing paths: %w", err)
+	}
+
+	if err := godotenv.Load(constants.EnvFile); err != nil {
+		return fmt.Errorf("loading .env file: %w", err)
+	}
+
+	return nil
 }

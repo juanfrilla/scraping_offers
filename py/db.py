@@ -1,28 +1,17 @@
-import sqlite3
+import psycopg
+import streamlit as st
+from psycopg.rows import dict_row
 
 
-def get_jobs(database_file):
+def get_connection():
+    return psycopg.connect(
+        st.secrets["database"]["url"],
+        row_factory=dict_row,
+    )
 
-    with sqlite3.connect(database_file, timeout=10) as conn:
-        conn.row_factory = sqlite3.Row
 
-        cursor = conn.execute("""
-            SELECT
-                id,
-                title,
-                company,
-                location,
-                url,
-                date_posted,
-                modality,
-                platform,
-                keyword_appeared,
-                logo_url,
-                external_id,
-                created_at,
-                updated_at
-            FROM jobs
-            ORDER BY date_posted DESC
-        """)
-
-        return [dict(row) for row in cursor.fetchall()]
+def get_jobs():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM jobs ORDER BY updated_at DESC")
+            return cur.fetchall()

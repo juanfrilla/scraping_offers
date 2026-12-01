@@ -11,6 +11,7 @@ import (
 	"scraping_offers/go/models"
 	"scraping_offers/go/utils"
 	"strings"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/sardanioss/httpcloak/client"
@@ -39,7 +40,8 @@ func (shs *SimplyHiredScraper) Name() string {
 }
 
 func (shs *SimplyHiredScraper) getJobsRequest(keyword string) (*client.Response, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 	url := fmt.Sprintf(
 		"https://www.simplyhired.es/search?q=%s&l=espa%%C3%%B1a",
 		url.QueryEscape(keyword),
@@ -57,7 +59,8 @@ func (shs *SimplyHiredScraper) getJobsRequest(keyword string) (*client.Response,
 func (shs *SimplyHiredScraper) JobInfoRequest(botURL string) (*client.Response, error) {
 	fullURL := "https://www.simplyhired.es" + botURL
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
 	resp, err := shs.Session.Get(ctx, fullURL, nil)
 	if err != nil {
@@ -105,6 +108,7 @@ func (shs *SimplyHiredScraper) Parse(jobsData SimplyHiredJobList, seenURLs map[s
 		singleJobPtr, err := utils.GetJSONFromHTML[SimplyHiredJob](doc)
 		if err != nil {
 			shs.Logger.Printf("Error extracting job JSON: %v", err)
+			utils.SaveDebugHTML("simplyhired", j.JobKey, string(bodyBytes))
 			continue
 		}
 

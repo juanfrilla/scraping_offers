@@ -11,6 +11,7 @@ import (
 	"scraping_offers/go/utils"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/sardanioss/httpcloak/client"
@@ -38,14 +39,16 @@ func (rrs *RemoteRocketshipScraper) Name() string {
 	return rrs.ScraperName
 }
 func (rrs *RemoteRocketshipScraper) getJobsRequest() (*client.Response, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	url := "https://www.remoterocketship.com/remote-jobs/?page=1&sort=DateAdded&jobTitle=scraping%2Ccrawling%2Cscraper%2Ccrawler&locations=Europe%2CSpain"
 	return rrs.Session.Get(ctx, url, nil)
 
 }
 
 func (rrs *RemoteRocketshipScraper) jobInformationRequest(jobURL string) (*client.Response, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	return rrs.Session.Get(ctx, jobURL, nil)
 
 }
