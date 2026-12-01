@@ -23,7 +23,6 @@ The project automates job discovery by collecting offers from multiple sources a
 - **Automated Daily Scraping:** GitHub Actions runs the scrapers daily.
 - **CI/CD Pipeline:** Automatically builds the Go scraper, runs tests and validates the Python application.
 - **Centralized Database:** PostgreSQL database managed by Supabase, shared between local development and production.
-- **Supabase REST API:** Provides an API layer for accessing job postings from the dashboard and future frontend.
 - **Database Migrations:** SQL migrations version-controlled with Supabase CLI.
 - **Logging and Error Handling:** Captures execution logs and handles scraping failures.
 
@@ -35,10 +34,10 @@ The project separates scraping, data storage, presentation and automation respon
 
 | Component | Technology | Responsibility |
 |---|---|---|
-| Scraping engine | Go | Extracts job postings from multiple sources |
+| Scraping engine | Go | Extracts job postings from multiple job boards |
 | Dashboard | Python + Streamlit | Displays and filters collected offers |
 | Database | PostgreSQL + Supabase | Stores and manages scraped job postings |
-| API | Supabase REST API | Provides access to database records |
+| Database driver | Psycopg / pgx | Provides direct PostgreSQL connectivity |
 | Database migrations | Supabase CLI | Versions and deploys database schema changes |
 | Local infrastructure | Docker + Supabase CLI | Runs the local development environment |
 | CI/CD | GitHub Actions | Builds, validates and automates scraping |
@@ -50,12 +49,12 @@ Both environments use PostgreSQL through Supabase.
 **Local development:**
 
 ```text
-Go Scraper ───────────────┐
-                          │
-Streamlit ── Supabase API │
-                          ▼
-                  Local Supabase
-                     PostgreSQL
+Go Scraper ───────────┐
+                     │
+Streamlit ───────────┤
+                     ▼
+               Local Supabase
+                 PostgreSQL
 ```
 
 **Production:**
@@ -66,18 +65,20 @@ GitHub Actions
       ▼
   Go Scraper
       │
+      │ DATABASE_URL
       ▼
-Supabase Cloud
-  PostgreSQL
+  Supabase Cloud
+   PostgreSQL
+      ▲
       │
-      ▼
-  Supabase API
+      │ PostgreSQL connection (Psycopg)
       │
-      ▼
-   Dashboard
+ Streamlit Cloud
 ```
 
 The local Supabase environment runs through Docker and Supabase CLI. The production database is hosted by Supabase Cloud.
+
+Both Go and Streamlit connect directly to PostgreSQL using their respective database drivers.
 
 ### Execution modes
 
@@ -94,9 +95,9 @@ GitHub Actions handles three different scenarios:
 
 1. **Push to `main`:** Builds the Go binary, runs Go tests and validates the Python application. Scraping is not executed.
 2. **Scheduled execution:** Runs the Go scraper daily at 00:00 UTC and stores updated job postings in Supabase Cloud.
-3. **Manual execution:** Allows triggering the complete scraping workflow from the GitHub Actions interface.
+3. **Manual execution:** Allows triggering the scraping workflow from the GitHub Actions interface.
 
-Unlike the previous SQLite-based implementation, database updates are stored remotely in PostgreSQL rather than committed to the Git repository.
+Database updates are stored remotely in PostgreSQL rather than committed to the Git repository.
 
 ---
 
@@ -184,10 +185,6 @@ Example:
 ```env
 ENV=local
 
-# Supabase local development
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_KEY=your_local_anon_key
-
 # PostgreSQL connection
 DATABASE_URL=your_local_postgresql_connection_string
 ```
@@ -198,7 +195,14 @@ Use the actual local credentials and connection details provided by:
 npx supabase status
 ```
 
-For production, configure the corresponding Supabase Cloud credentials as GitHub Actions secrets or through the hosting provider's environment settings.
+For local Streamlit development, create `.streamlit/secrets.toml`:
+
+```toml
+[database]
+url = "your_local_postgresql_connection_string"
+```
+
+For production, configure the corresponding Supabase Cloud connection strings through GitHub Actions Secrets and Streamlit Cloud Secrets.
 
 **Never commit `.env` files, database passwords, access tokens or secret keys.**
 
@@ -258,7 +262,7 @@ npx supabase db reset
 streamlit run main.py
 ```
 
-The dashboard retrieves job postings from the configured Supabase database/API.
+The dashboard retrieves job postings directly from the configured Supabase PostgreSQL database.
 
 ### Option C — Standalone Go Scraper
 
@@ -344,7 +348,7 @@ Database contents are no longer committed to the repository.
 
 ### Manual workflow execution
 
-You can also trigger the complete workflow whenever you want:
+You can also trigger the workflow whenever you want:
 
 1. Open the repository on GitHub.
 2. Navigate to **Actions**.
@@ -360,17 +364,45 @@ This keeps regular development pushes lightweight while preserving the automated
 
 ### Required GitHub Secrets
 
-Production scraping requires the appropriate Supabase credentials configured in the repository's GitHub Actions secrets.
-
-For example:
+Production scraping requires the following repository secret:
 
 ```text
-SUPABASE_DB_URL
+DATABASE_URL
 ```
 
-The exact environment variables depend on the database connection method implemented by the Go scraper.
+This variable contains the PostgreSQL connection string for Supabase Cloud.
+
+GitHub Actions injects this secret into the Go scraper environment:
+
+```yaml
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+```
+
+The Go application retrieves it using:
+
+```go
+os.Getenv("DATABASE_URL")
+```
 
 Never expose database credentials or secret keys in workflow files.
+
+### Streamlit Cloud Secrets
+
+The production dashboard uses Streamlit Cloud Secrets to configure its PostgreSQL connection.
+
+Example:
+
+```toml
+[database]
+url = "your_production_postgresql_connection_string"
+```
+
+The Python application retrieves the connection string using:
+
+```python
+st.secrets["database"]["url"]
+```
 
 ---
 
@@ -385,7 +417,6 @@ scraping_offers/
 │   ├── models/
 │   ├── scrapers/
 │   └── bin/
-│       └── scraper_go
 │
 ├── py/
 │   ├── constants.py
@@ -394,11 +425,10 @@ scraping_offers/
 │   └── db/
 │
 ├── supabase/
-│   ├── config.toml
+│   ├── config.jsonc
 │   └── migrations/
 │
 ├── logs/
-│
 ├── main.py
 ├── requirements.txt
 ├── go.mod
@@ -413,7 +443,7 @@ scraping_offers/
         └── ...
 ```
 
-`node_modules/` and `.venv/` are local development directories and should not be committed to Git.
+`node_modules/`, `.venv/`, `.env` and `.streamlit/secrets.toml` are local development files and should not be committed to Git.
 
 The `supabase/` directory, including its migrations, should be version-controlled.
 
@@ -424,9 +454,10 @@ The `supabase/` directory, including its migrations, should be version-controlle
 - [x] Implement multi-source job scraping.
 - [x] Develop Go scraping engine.
 - [x] Migrate JSON storage to SQLite.
-- [ ] Migrate database to PostgreSQL using Supabase.
-- [ ] Support local and production Supabase environments.
-- [ ] Integrate Supabase REST API with Streamlit.
+- [x] Migrate database to PostgreSQL using Supabase.
+- [x] Configure local and production Supabase environments.
+- [x] Integrate PostgreSQL with the Streamlit dashboard.
+- [x] Automate production scraping through GitHub Actions.
 - [ ] Add Grafana monitoring and scraping metrics.
 - [ ] Develop a dedicated frontend using a modern JavaScript framework.
 - [ ] Replace the Streamlit dashboard.
@@ -436,12 +467,8 @@ The `supabase/` directory, including its migrations, should be version-controlle
 ## 📌 Notes
 
 - The dashboard and scraping engine can be executed independently.
-- Supabase PostgreSQL is intended to be the single source of truth for local development and production.
+- Supabase PostgreSQL is the single source of truth for local development and production.
 - Database schema changes should be managed through version-controlled SQL migrations.
 - GitHub Actions handles automated scraping without committing database files to Git.
+- Production credentials are managed through GitHub Actions Secrets and Streamlit Cloud Secrets.
 - Scraping availability depends on each job board's anti-bot protections and access restrictions.
-
-
-TODO
-ejecutar los tests con go test -v ./go/db
-resetear base de datos
