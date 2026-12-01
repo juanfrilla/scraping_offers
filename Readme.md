@@ -18,12 +18,13 @@ The project automates job discovery by collecting offers from multiple sources a
 ## ✨ Features
 
 - **Multi-Source Aggregation:** Collects job postings from major job boards, with a focus on the Spanish market.
-- **Interactive Dashboard:** Streamlit interface for browsing, filtering, and exploring job offers.
+- **Interactive Dashboard:** Streamlit interface for browsing, filtering and exploring job offers.
 - **Go Scraping Engine:** Scrapers implemented in Go for improved performance and efficiency.
 - **Automated Daily Scraping:** GitHub Actions runs the scrapers daily.
 - **CI/CD Pipeline:** Automatically builds the Go scraper, runs tests and validates the Python application.
 - **Centralized Database:** PostgreSQL database managed by Supabase, shared between local development and production.
 - **Database Migrations:** SQL migrations version-controlled with Supabase CLI.
+- **Integration Testing:** Testcontainers launches temporary PostgreSQL instances for isolated database tests.
 - **Logging and Error Handling:** Captures execution logs and handles scraping failures.
 
 ---
@@ -37,9 +38,10 @@ The project separates scraping, data storage, presentation and automation respon
 | Scraping engine | Go | Extracts job postings from multiple job boards |
 | Dashboard | Python + Streamlit | Displays and filters collected offers |
 | Database | PostgreSQL + Supabase | Stores and manages scraped job postings |
-| Database driver | Psycopg / pgx | Provides direct PostgreSQL connectivity |
+| Database drivers | pgx / Psycopg | Provides direct PostgreSQL connectivity |
 | Database migrations | Supabase CLI | Versions and deploys database schema changes |
 | Local infrastructure | Docker + Supabase CLI | Runs the local development environment |
+| Integration testing | Testcontainers | Creates temporary PostgreSQL databases for tests |
 | CI/CD | GitHub Actions | Builds, validates and automates scraping |
 
 ### Development and production environments
@@ -61,24 +63,44 @@ Streamlit ───────────┤
 
 ```text
 GitHub Actions
-      │
-      ▼
-  Go Scraper
-      │
-      │ DATABASE_URL
-      ▼
-  Supabase Cloud
-   PostgreSQL
-      ▲
-      │
-      │ PostgreSQL connection (Psycopg)
-      │
- Streamlit Cloud
+     │
+     ▼
+ Go Scraper
+     │
+     │ DATABASE_URL
+     ▼
+ Supabase Cloud
+  PostgreSQL
+     ▲
+     │
+     │ PostgreSQL connection (Psycopg)
+     │
+Streamlit Cloud
+```
+
+**Testing:**
+
+```text
+go test ./go/db
+       │
+       ▼
+  Testcontainers
+       │
+       ▼
+ Temporary PostgreSQL
+       │
+       ▼
+  Integration tests
+       │
+       ▼
+ Container destroyed
 ```
 
 The local Supabase environment runs through Docker and Supabase CLI. The production database is hosted by Supabase Cloud.
 
 Both Go and Streamlit connect directly to PostgreSQL using their respective database drivers.
+
+Go integration tests use independent, temporary PostgreSQL containers. They do not connect to either the local Supabase database or the production database.
 
 ### Execution modes
 
@@ -88,6 +110,7 @@ Both Go and Streamlit connect directly to PostgreSQL using their respective data
 | Scraper only | `go run ./go/main.go` | Runs the Go scrapers independently |
 | Compiled scraper | `./go/bin/scraper_go` | Executes the compiled Go binary |
 | Local database | `npx supabase start` | Starts the local Supabase environment |
+| Go tests | `go test -v ./go/db` | Runs database integration tests using Testcontainers |
 
 ### Automated workflow
 
@@ -109,7 +132,7 @@ Database updates are stored remotely in PostgreSQL rather than committed to the 
 - [Go](https://go.dev/dl/) 1.22+
 - [`uv`](https://github.com/astral-sh/uv) (Python package manager)
 - [Node.js](https://nodejs.org/) and npm (Supabase CLI)
-- [Docker](https://www.docker.com/) (local Supabase environment)
+- [Docker](https://www.docker.com/) (local Supabase environment and Testcontainers)
 
 ### 1. Clone the repository
 
@@ -134,11 +157,7 @@ npx supabase --version
 
 ### 3. Start the local Supabase environment
 
-Start Docker and initialize Supabase if the project has not been initialized yet:
-
-```bash
-npx supabase init
-```
+Start Docker and use the existing Supabase configuration.
 
 Start the local services:
 
@@ -178,7 +197,7 @@ This recreates the local database using the version-controlled migrations.
 
 ### 5. Configure environment variables
 
-Create a `.env` file in the repository root.
+Create a `.env` file in the repository root if required by the Go application.
 
 Example:
 
@@ -297,6 +316,42 @@ Scraped job postings are stored in the configured PostgreSQL database.
 
 ---
 
+## 🧪 Testing
+
+The Go database package uses **Testcontainers** to run integration tests against a real PostgreSQL instance.
+
+Instead of relying on a separate test database or a manually configured `TEST_DATABASE_URL`, Testcontainers automatically creates a temporary PostgreSQL container for the tests.
+
+### Requirements
+
+- Docker must be installed and running.
+- The first execution may take longer because Docker needs to download the PostgreSQL image.
+
+### Run tests
+
+From the repository root:
+
+```bash
+go test -v ./go/db
+```
+
+The `-v` flag displays individual test execution details.
+
+### How it works
+
+1. Testcontainers starts a temporary PostgreSQL container.
+2. The test database is initialized.
+3. Database integration tests are executed.
+4. The container is stopped and removed after testing.
+
+This approach provides an isolated and reproducible testing environment.
+
+**No local Supabase instance, production database credentials or `TEST_DATABASE_URL` are required for these tests.**
+
+The same command can be executed locally and in GitHub Actions, provided Docker is available.
+
+---
+
 ## 🗄️ Database Management
 
 Supabase provides PostgreSQL for both local development and production.
@@ -360,7 +415,13 @@ You can also trigger the workflow whenever you want:
 
 Every push to `main` triggers the build and validation steps without executing the scrapers.
 
-This keeps regular development pushes lightweight while preserving the automated daily scraping process.
+The pipeline includes:
+
+- Go compilation.
+- Go database integration tests using Testcontainers.
+- Python dependency and application validation.
+
+Docker is used by Testcontainers to provide the PostgreSQL environment required by the integration tests.
 
 ### Required GitHub Secrets
 
@@ -384,6 +445,8 @@ The Go application retrieves it using:
 ```go
 os.Getenv("DATABASE_URL")
 ```
+
+Tests do not require this secret because Testcontainers creates their own temporary PostgreSQL instance.
 
 Never expose database credentials or secret keys in workflow files.
 
@@ -458,6 +521,7 @@ The `supabase/` directory, including its migrations, should be version-controlle
 - [x] Configure local and production Supabase environments.
 - [x] Integrate PostgreSQL with the Streamlit dashboard.
 - [x] Automate production scraping through GitHub Actions.
+- [x] Implement PostgreSQL integration tests using Testcontainers.
 - [ ] Add Grafana monitoring and scraping metrics.
 - [ ] Develop a dedicated frontend using a modern JavaScript framework.
 - [ ] Replace the Streamlit dashboard.
@@ -469,6 +533,7 @@ The `supabase/` directory, including its migrations, should be version-controlle
 - The dashboard and scraping engine can be executed independently.
 - Supabase PostgreSQL is the single source of truth for local development and production.
 - Database schema changes should be managed through version-controlled SQL migrations.
+- Testcontainers provides isolated PostgreSQL instances for integration testing.
 - GitHub Actions handles automated scraping without committing database files to Git.
 - Production credentials are managed through GitHub Actions Secrets and Streamlit Cloud Secrets.
 - Scraping availability depends on each job board's anti-bot protections and access restrictions.

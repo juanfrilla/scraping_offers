@@ -16,9 +16,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
     concurrency:
       group: scraping-offers
       cancel-in-progress: false
@@ -81,6 +78,8 @@ jobs:
       - name: Run Go scraper
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         working-directory: ./go
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: ./bin/scraper_go
 
       # -------------------------
