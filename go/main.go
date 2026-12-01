@@ -17,8 +17,6 @@ import (
 	"time"
 
 	"sync"
-
-	"github.com/joho/godotenv"
 )
 
 type Scraper interface {
@@ -27,12 +25,9 @@ type Scraper interface {
 }
 
 func main() {
-	if err := constants.InitPaths(); err != nil {
-		fmt.Println("Error initializing paths:", err)
+	if err := utils.InitConfig(); err != nil {
+		fmt.Println("Error init config: %v", err)
 		os.Exit(1)
-	}
-	if err := godotenv.Load(constants.EnvFile); err != nil {
-		fmt.Println("No .env file found")
 	}
 
 	// 👇 carga la zona horaria una sola vez

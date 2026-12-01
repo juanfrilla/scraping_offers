@@ -3,20 +3,19 @@ package db
 import (
 	"database/sql"
 	"os"
-	"scraping_offers/go/constants"
 	"scraping_offers/go/models"
+	"scraping_offers/go/utils"
 	"testing"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/joho/godotenv"
 )
 
 func setupTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 
-	if err := godotenv.Load(constants.EnvFile); err != nil {
-		t.Fatalf("loading .env file: %v", err)
+	if err := utils.InitConfig(); err != nil {
+		t.Fatalf("Error init config: %v", err)
 	}
 
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
@@ -32,6 +31,16 @@ func setupTestDB(t *testing.T) *sql.DB {
 	if err := database.Ping(); err != nil {
 		database.Close()
 		t.Fatalf("connecting to test database: %v", err)
+	}
+
+	t.Cleanup(func() {
+		database.Close()
+	})
+
+	// Create the test schema.
+	_, err = database.Exec(`CREATE SCHEMA IF NOT EXISTS test`)
+	if err != nil {
+		t.Fatalf("creating test schema: %v", err)
 	}
 
 	// Create the jobs table in the test schema.
@@ -52,23 +61,17 @@ func setupTestDB(t *testing.T) *sql.DB {
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			CONSTRAINT jobs_platform_external_id_unique
 				UNIQUE (platform, external_id)
-		);
+		)
 	`)
 	if err != nil {
-		database.Close()
 		t.Fatalf("creating test table: %v", err)
 	}
 
 	// Ensure every test starts with an empty table.
 	_, err = database.Exec(`TRUNCATE TABLE jobs RESTART IDENTITY`)
 	if err != nil {
-		database.Close()
 		t.Fatalf("cleaning test table: %v", err)
 	}
-
-	t.Cleanup(func() {
-		database.Close()
-	})
 
 	return database
 }

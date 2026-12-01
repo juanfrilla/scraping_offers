@@ -9,6 +9,7 @@ import (
 	"scraping_offers/go/constants"
 	"scraping_offers/go/models"
 	"scraping_offers/go/utils"
+	"time"
 
 	"github.com/sardanioss/httpcloak/client"
 )
@@ -34,7 +35,8 @@ func (ijs *InfojobsScraper) Name() string {
 }
 
 func (ijs *InfojobsScraper) InfojobsJobSearchRequest(keyword string) (*client.Response, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	ijs.Logger.Printf("Using %s", ijs.impersonate)
 	c := client.NewClient(ijs.impersonate)
 	targetURL := "https://www.infojobs.net/webapp/offers/search?keyword=%22scraping%22&searchByType=empty&referer=search-new"

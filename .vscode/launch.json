@@ -8,6 +8,18 @@
             "mode": "debug",
             "program": "${workspaceFolder}/go",
             "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Streamlit Python",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "streamlit",
+            "args": [
+                "run",
+                "${workspaceFolder}/main.py"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
         }
     ]
 }

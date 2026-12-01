@@ -14,7 +14,7 @@ func SaveJobs(database *sql.DB, jobs []models.ScrapedJob) error {
 	}
 
 	query := `
-		INSERT INTO public.jobs (
+		INSERT INTO jobs (
 			title, company, location, url, date_posted,
 			modality, platform, keyword_appeared, logo_url, external_id,
 			updated_at
@@ -107,7 +107,7 @@ func DeleteJobsNotUpdatedToday(
 	startOfNextDay := startOfDay.AddDate(0, 0, 1)
 
 	const query = `
-		DELETE FROM public.jobs
+		DELETE FROM jobs
 		WHERE updated_at < $1
 		   OR updated_at >= $2;
 	`
@@ -129,7 +129,7 @@ func GetJobsCount(database *sql.DB) (int, error) {
 
 	err := database.QueryRow(`
 		SELECT COUNT(*)
-		FROM public.jobs;
+		FROM jobs;
 	`).Scan(&count)
 
 	if err != nil {

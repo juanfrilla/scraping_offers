@@ -440,3 +440,8 @@ The `supabase/` directory, including its migrations, should be version-controlle
 - Database schema changes should be managed through version-controlled SQL migrations.
 - GitHub Actions handles automated scraping without committing database files to Git.
 - Scraping availability depends on each job board's anti-bot protections and access restrictions.
+
+
+TODO
+ejecutar los tests con go test -v ./go/db
+resetear base de datos

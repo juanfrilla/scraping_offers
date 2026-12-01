@@ -1,8 +1,5 @@
 import json
 import os
-from datetime import date
-
-from py.constants import LAST_SCRAPED_FILE
 
 
 def save_json(filename: str, data: dict):
