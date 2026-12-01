@@ -213,10 +213,8 @@ func InitConfig() error {
 		return fmt.Errorf("initializing paths: %w", err)
 	}
 
-	if IsLocal() {
-		if err := godotenv.Load(constants.EnvFile); err != nil {
-			return fmt.Errorf("loading .env file: %w", err)
-		}
+	if err := godotenv.Load(constants.EnvFile); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("loading .env file: %w", err)
 	}
 
 	return nil
