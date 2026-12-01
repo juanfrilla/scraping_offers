@@ -161,9 +161,6 @@ var ImpersonateList = []string{
 var (
 	BaseDir         string
 	LogDir          string
-	DataFile        string
-	DataDB          string
-	LastScrapedFile string
 	EnvFile         string
 )
 
@@ -194,9 +191,6 @@ func InitPaths() error {
 	}
 
 	LogDir = filepath.Join(BaseDir, "logs")
-	DataFile = filepath.Join(BaseDir, "data", "jobs.json")
-	DataDB = filepath.Join(BaseDir, "data", "jobs.db")
-	LastScrapedFile = filepath.Join(BaseDir, "data", "last_scraped.json")
 	EnvFile = filepath.Join(BaseDir, ".env")
 
 	return nil

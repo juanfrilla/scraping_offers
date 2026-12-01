@@ -1,10 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
-	"scraping_offers/go/constants"
 	"scraping_offers/go/db"
 	"scraping_offers/go/models"
 	"scraping_offers/go/scrapers/ashby"
@@ -90,7 +88,10 @@ func main() {
 	var allJobs []models.ScrapedJob
 
 	for res := range resultsChan {
-		allJobs = append(allJobs, res...)
+		if err := db.SaveJobs(database, res); err != nil {
+			fmt.Println("Error saving jobs to database:", err)
+			os.Exit(1)
+		}
 	}
 
 	for err := range errorsChan {
@@ -102,20 +103,8 @@ func main() {
 		return
 	}
 
-	file, err := os.Create(constants.DataFile)
-	if err != nil {
-		fmt.Println("Error creating file:", err)
-		os.Exit(1)
-	}
-	defer file.Close()
-
 	if allJobs == nil {
 		allJobs = []models.ScrapedJob{}
-	}
-
-	if err := db.SaveJobs(database, allJobs); err != nil {
-		fmt.Println("Error saving jobs to database:", err)
-		os.Exit(1)
 	}
 
 	var count int
@@ -127,26 +116,6 @@ func main() {
 	}
 
 	fmt.Println("Jobs count:", count)
-
-	file, err = os.Create(constants.DataFile)
-	if err != nil {
-		fmt.Println("Error creating file:", err)
-		os.Exit(1)
-	}
-
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "  ")
-
-	if err := encoder.Encode(allJobs); err != nil {
-		file.Close()
-		fmt.Println("Error writing JSON:", err)
-		os.Exit(1)
-	}
-
-	if err := file.Close(); err != nil {
-		fmt.Println("Error closing JSON file:", err)
-		os.Exit(1)
-	}
 
 	if deleted, err = db.DeleteJobsNotUpdatedToday(database, time.Now(), canaryLoc); err != nil {
 		fmt.Println("Error deleting jobs:", err)
