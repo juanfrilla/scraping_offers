@@ -1,20 +1,17 @@
 package ashby
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/url"
 	"os"
 	"scraping_offers/go/constants"
 	"scraping_offers/go/models"
+	"scraping_offers/go/scrapers/github"
 	"scraping_offers/go/utils"
 	"time"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/sardanioss/httpcloak/client"
 )
 
@@ -40,13 +37,7 @@ func NewAshbyScraper() *AshbyScraper {
 func (ls *AshbyScraper) Name() string {
 	return ls.ScraperName
 }
-func (s *AshbyScraper) githubAshbyRequest() (*client.Response, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	url := "https://github.com/george-kozlitin/ats-jobs-directory/blob/main/directory-ashby.json"
-	return s.Session.Get(ctx, url, nil)
 
-}
 
 func (s *AshbyScraper) retrieveCompanyJobs(slug string) (*AshbyJobsList, error) {
 	endpoint := fmt.Sprintf(
@@ -102,52 +93,12 @@ func (s *AshbyScraper) retrieveCompanyJobs(slug string) (*AshbyJobsList, error) 
 
 	return &data, nil
 }
-func (s *AshbyScraper) retrieveAshbyData() (*ghRawdata, error) {
-	resp, err := s.githubAshbyRequest()
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(body))
-
-	embeddedData, err := utils.GetJSONFromHTML[ghJobsPreData](doc)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing HTML: %w", err)
-	}
-
-	// Buscar:
-	// <script data-target="react-app.embeddedData">
-
-	payload := embeddedData.Payload
-
-	route := payload.CodeViewBlobLayoutRouteStyledBlob //.(map[string]interface{})
-
-	rawLines := route.RawLines
-
-	rawJSON := rawLines[0]
-
-	var data ghRawdata
-
-	if err := json.Unmarshal([]byte(rawJSON), &data); err != nil {
-		return nil, err
-	}
-
-	if err != nil {
-		s.Logger.Printf("Error parsing JSON after fix: %v", err)
-		return nil, fmt.Errorf("error parsing HTML: %w", err)
-	}
-
-	return &data, nil
-}
 
 func (s *AshbyScraper) Scrape() ([]models.ScrapedJob, error) {
-	ashbyData, err := s.retrieveAshbyData()
+	scraper := github.NewGithubScraper()
+	url := "https://github.com/george-kozlitin/ats-jobs-directory/blob/main/directory-ashby.json"
+	ashbyData, err := scraper.ScrapeGithub(url)
+
 	if err != nil {
 		return nil, err
 	}
