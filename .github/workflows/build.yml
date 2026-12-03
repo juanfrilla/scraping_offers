@@ -56,12 +56,15 @@ jobs:
           python-version: "3.11"
 
       - name: Install Python dependencies
+        working-directory: ./py
         run: uv pip install --python .venv/bin/python -r requirements.txt
 
       - name: Validate Python syntax
+        working-directory: ./py
         run: uv run --no-sync python -m compileall -q .
 
       - name: Validate Streamlit app imports
+        working-directory: ./py
         env:
           ENV: test
         run: uv run --no-sync python -c "import main"

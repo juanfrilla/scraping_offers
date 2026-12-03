@@ -1,6 +1,8 @@
 import streamlit as st
 from supabase import create_client
 
+from models import Job
+
 
 @st.cache_resource
 def get_supabase():
@@ -10,7 +12,7 @@ def get_supabase():
     )
 
 
-def get_jobs(page=0, page_size=100):
+def get_jobs(page=0, page_size=100) -> list[Job]:
     response = (
         get_supabase()
         .table("jobs")
@@ -20,4 +22,4 @@ def get_jobs(page=0, page_size=100):
         .execute()
     )
 
-    return response.data
+    return [Job.model_validate(job) for job in response.data]
