@@ -25,17 +25,8 @@ def get_jobs_data() -> list:
     if env == "test":
         return []
 
-    start = time.perf_counter()
-
-    st.write("2. Inicializando conexión con Supabase...")
-
     try:
         jobs = get_jobs()
-
-        elapsed = time.perf_counter() - start
-
-        st.write(f"3. Consulta completada en {elapsed:.2f} segundos")
-        st.write(f"4. Jobs recibidos: {len(jobs)}")
 
         return jobs
 
@@ -43,13 +34,8 @@ def get_jobs_data() -> list:
         st.error(f"Error consultando Supabase: {type(e).__name__}: {e}")
         raise
 
-
-st.write("1. Streamlit ha arrancado")
-
 with st.spinner("Loading jobs..."):
-    start = time.perf_counter()
     jobs = get_jobs_data()
-    st.write(f"5. Tiempo total de carga: {time.perf_counter() - start:.2f} segundos")
 
 
 st.sidebar.header("Filters")
