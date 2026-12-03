@@ -387,6 +387,68 @@ Database schema changes should be introduced through SQL migrations and committe
 
 This keeps the local and production database schemas synchronized and reproducible.
 
+### Deploying database migrations to production
+
+Database migrations are managed locally using Supabase CLI and deployed to the production Supabase project.
+
+#### 1. Authenticate with Supabase
+
+```bash
+npx supabase login
+```
+
+#### 2. Link the production project
+
+```bash
+npx supabase link --project-ref YOUR_PROJECT_REF
+```
+
+This links the local repository to the remote Supabase project.
+
+#### 3. Create a migration
+
+Generate a new migration:
+
+```bash
+npx supabase migration new migration_name
+```
+
+Edit the generated SQL file inside `supabase/migrations/`.
+
+#### 4. Apply migrations locally
+
+Start the local Supabase environment and apply all migrations:
+
+```bash
+npx supabase start
+npx supabase db reset
+```
+
+#### 5. Deploy migrations to production
+
+Apply all pending migrations to the linked remote project:
+
+```bash
+npx supabase db push --remote
+```
+
+The CLI compares the local migration history with the remote migration history and applies pending migrations.
+
+#### 6. Verify migration status
+
+```bash
+npx supabase migration list
+```
+
+This displays the migration history for both local and remote databases.
+
+**Important:**
+- Always commit migration files to Git.
+- Apply and test migrations locally before deploying them to production.
+- Use `npx supabase db push --remote` for production deployments.
+- Never use `npx supabase db reset` against production.
+- Avoid modifying or deleting migrations that have already been applied to production. Create a new migration for subsequent changes.
+
 ---
 
 ## ⚙️ GitHub Actions
