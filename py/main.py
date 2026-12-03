@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 from datetime import UTC, date, datetime, timedelta
 
 import streamlit as st
@@ -17,26 +18,50 @@ def get_scraper_lock():
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_jobs_data() -> list:
-    """Obtiene los jobs directamente de PostgreSQL."""
+    """Obtiene los jobs directamente de Supabase."""
+
     env = os.getenv("ENV", "production")
+
     if env == "test":
         return []
-    return get_jobs()
 
+    start = time.perf_counter()
+
+    st.write("2. Inicializando conexión con Supabase...")
+
+    try:
+        jobs = get_jobs()
+
+        elapsed = time.perf_counter() - start
+
+        st.write(f"3. Consulta completada en {elapsed:.2f} segundos")
+        st.write(f"4. Jobs recibidos: {len(jobs)}")
+
+        return jobs
+
+    except Exception as e:
+        st.error(f"Error consultando Supabase: {type(e).__name__}: {e}")
+        raise
+
+
+st.write("1. Streamlit ha arrancado")
 
 with st.spinner("Loading jobs..."):
+    start = time.perf_counter()
     jobs = get_jobs_data()
+    st.write(f"5. Tiempo total de carga: {time.perf_counter() - start:.2f} segundos")
+
 
 st.sidebar.header("Filters")
 
-platforms = sorted(list({job.platform for job in jobs}))
+platforms = sorted({job.platform for job in jobs})
 selected_platform = st.sidebar.selectbox("Platform", ["All"] + platforms)
 
 jobs_after_platform = [
     j for j in jobs if selected_platform == "All" or j.platform == selected_platform
 ]
 
-companies = sorted(list({j.company for j in jobs_after_platform}))
+companies = sorted({j.company for j in jobs_after_platform})
 selected_company = st.sidebar.selectbox("Company", ["All"] + companies)
 
 jobs_after_company = [
@@ -45,7 +70,7 @@ jobs_after_company = [
     if selected_company == "All" or j.company == selected_company
 ]
 
-locations = sorted(list({j.location or "N/A" for j in jobs_after_company}))
+locations = sorted({j.location or "N/A" for j in jobs_after_company})
 selected_location = st.sidebar.selectbox("Location", ["All"] + locations)
 
 jobs_after_location = [
@@ -54,10 +79,10 @@ jobs_after_location = [
     if selected_location == "All" or j.location == selected_location
 ]
 
-modalities = sorted(list({j.modality for j in jobs_after_location}))
+modalities = sorted({j.modality for j in jobs_after_location})
 selected_modality = st.sidebar.selectbox("Modality", ["All"] + modalities)
 
-job_dates = [(job.date_posted).date() for job in jobs if job.date_posted]
+job_dates = [job.date_posted.date() for job in jobs if job.date_posted]
 
 min_date = min(job_dates) if job_dates else date.today()
 max_date = max(job_dates) if job_dates else date.today()
@@ -120,7 +145,7 @@ for job in sorted_jobs_by_datetime:
             logo_url = job.logo_url or None
 
             if logo_url:
-                st.image(logo_url, width=80)
+                st.image(str(logo_url), width=80)
             else:
                 st.write("🏢")
 
@@ -128,7 +153,7 @@ for job in sorted_jobs_by_datetime:
             st.write(f"**{job.company or 'N/A'}**")
             st.write(f"📍 {job.location or 'N/A'} | 💼 {job.modality or 'N/A'}")
             st.write(f"📅 Posted: {date_posted} | 🌐 {job.platform or 'N/A'}")
-            st.write("**Keyword appeared:** " + job.keyword_appeared or "N/A")
+            st.write("**Keyword appeared:** " + (job.keyword_appeared or "N/A"))
 
         with col_button:
             st.markdown(
