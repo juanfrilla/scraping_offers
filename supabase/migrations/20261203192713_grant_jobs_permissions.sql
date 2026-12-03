@@ -1,2 +1,1 @@
-GRANT SELECT ON TABLE public.jobs TO anon;
-GRANT SELECT ON TABLE public.jobs TO authenticated;
+GRANT SELECT ON public.jobs TO service_role;
