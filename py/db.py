@@ -12,13 +12,12 @@ def get_supabase():
     )
 
 
-def get_jobs(page=0, page_size=100) -> list[Job]:
+def get_jobs() -> list[Job]:
     response = (
         get_supabase()
         .table("jobs")
         .select("*")
         .order("updated_at", desc=True)
-        .range(page * page_size, (page + 1) * page_size - 1)
         .execute()
     )
 
