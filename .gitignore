@@ -10,3 +10,4 @@ __debug*
 jobs.db
 node_modules/
 .streamlit/
+workday.py

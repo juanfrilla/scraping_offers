@@ -53,6 +53,7 @@ var ForbiddenKeywords = []string{
 	"hydraulics",
 	"intern",
 	"laborer",
+	"latam",
 	"lead",
 	"machine learning",
 	"ml",
@@ -79,6 +80,7 @@ var ForbiddenKeywords = []string{
 	"sap",
 	"science",
 	"scientist",
+	"sdet",
 	"search",
 	"seo",
 	"simulation",
@@ -159,9 +161,9 @@ var ImpersonateList = []string{
 }
 
 var (
-	BaseDir         string
-	LogDir          string
-	EnvFile         string
+	BaseDir string
+	LogDir  string
+	EnvFile string
 )
 
 func InitPaths() error {
