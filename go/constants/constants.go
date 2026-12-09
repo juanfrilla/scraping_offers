@@ -128,26 +128,6 @@ var ForbiddenCountries = []string{
 var JsonTypes = []string{"application/json", "application/ld+json"}
 
 var ImpersonateList = []string{
-	"chrome-133",
-	"chrome-141",
-	"chrome-143",
-	"chrome-144",
-	"chrome-145",
-	"chrome-146",
-	"chrome-147",
-	"chrome-148",
-
-	"chrome-133-windows",
-	"chrome-133-linux",
-	"chrome-133-macos",
-	"chrome-133-android",
-	"chrome-133-ios",
-
-	"chrome-146-windows",
-	"chrome-146-linux",
-	"chrome-146-macos",
-	"chrome-146-android",
-	"chrome-146-ios",
 
 	"chrome-latest",
 	"chrome-latest-windows",
@@ -156,8 +136,7 @@ var ImpersonateList = []string{
 	"chrome-latest-android",
 	"chrome-latest-ios",
 
-	"firefox-133",
-	"firefox-148",
+	"firefox-latest",
 }
 
 var (

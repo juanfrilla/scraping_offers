@@ -8,7 +8,7 @@ require (
 	github.com/bogdanfinn/tls-client v1.14.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/joho/godotenv v1.5.1
-	github.com/sardanioss/httpcloak v1.6.6
+	github.com/sardanioss/httpcloak v1.7.4
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 )
 
@@ -60,11 +60,11 @@ require (
 	github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/sardanioss/http v1.2.0 // indirect
-	github.com/sardanioss/net v1.2.6 // indirect
+	github.com/sardanioss/net v1.2.14 // indirect
 	github.com/sardanioss/qpack v0.6.3 // indirect
-	github.com/sardanioss/quic-go v1.2.25 // indirect
+	github.com/sardanioss/quic-go v1.2.31 // indirect
 	github.com/sardanioss/udpbara v1.1.0 // indirect
-	github.com/sardanioss/utls v1.10.3 // indirect
+	github.com/sardanioss/utls v1.10.5 // indirect
 	github.com/shirou/gopsutil/v4 v4.26.6 // indirect
 	github.com/sirupsen/logrus v1.9.4 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
