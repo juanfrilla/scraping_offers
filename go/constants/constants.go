@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 )
 
 var ForbiddenKeywords = []string{
@@ -179,3 +180,7 @@ func InitPaths() error {
 
 	return nil
 }
+
+var KeywordPattern = regexp.MustCompile(
+	`(?i)\b(scraping|crawling|selenium|playwright|puppeteer|fingerprint(?:ing)|captchas?|scrapers?|crawlers?|anti[-\s]bot|browser\s+automation|web\s+automation|web\s+scraping|web\s+crawling)\b`,
+)

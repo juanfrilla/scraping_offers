@@ -103,10 +103,7 @@ func IsForbidden(target string, forbiddens []string) bool {
 }
 
 func FindKeywordInDescription(text string) string {
-	var keywordPattern = regexp.MustCompile(
-		`(?i)\b(scraping|crawling|selenium|playwright|puppeteer|fingerprint(?:ing)|captchas?|scrapers?|crawlers?|anti[-\s]bot|browser\s+automation|web\s+automation|web\s+scraping|web\s+crawling)\b`,
-	)
-	return keywordPattern.FindString(text)
+	return constants.KeywordPattern.FindString(text)
 }
 
 func GetJSONFromHTML[T any](node HTMLNode) (*T, error) {
