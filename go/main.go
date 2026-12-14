@@ -71,7 +71,6 @@ func main() {
 			if err != nil {
 				fmt.Println("❌ Scraping failed", s.Name(), err)
 				errorsChan <- fmt.Errorf("%s: %w", s.Name(), err)
-				return
 			}
 
 			fmt.Println("Finished Scraping", s.Name())
@@ -92,6 +91,7 @@ func main() {
 			fmt.Println("Error saving jobs to database:", err)
 			os.Exit(1)
 		}
+		allJobs = append(allJobs, res...)
 	}
 
 	for err := range errorsChan {
