@@ -38,7 +38,6 @@ func (ls *AshbyScraper) Name() string {
 	return ls.ScraperName
 }
 
-
 func (s *AshbyScraper) retrieveCompanyJobs(slug string) (*AshbyJobsList, error) {
 	endpoint := fmt.Sprintf(
 		"https://api.ashbyhq.com/posting-api/job-board/%s",
@@ -149,12 +148,12 @@ func (s *AshbyScraper) Scrape() ([]models.ScrapedJob, error) {
 
 			description := job.DescriptionPlain
 
-			isRemote := job.IsRemote == nil || *job.IsRemote
+			//isRemote := job.IsRemote == nil || *job.IsRemote
 			keyword := utils.FindKeywordInDescription(description)
 
 			if job.JobURL != "" &&
 				keyword != "" &&
-				isRemote &&
+				//isRemote &&
 				!utils.IsForbidden(job.Title, constants.ForbiddenKeywords) && !utils.IsForbidden(location, constants.ForbiddenCountries) && !utils.IsForbidden(companyStr, constants.ForbiddenCompanies) {
 
 				var modality string
