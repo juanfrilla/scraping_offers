@@ -9,6 +9,7 @@ import (
 var ForbiddenKeywords = []string{
 	"account",
 	"AEO/GEO",
+	"AEO",
 	"ai",
 	"architect",
 	"artificial intelligence",
@@ -26,6 +27,7 @@ var ForbiddenKeywords = []string{
 	"customer support",
 	"deal",
 	"devops",
+	"designer",
 	"director",
 	"economist",
 	"editor",
@@ -70,6 +72,7 @@ var ForbiddenKeywords = []string{
 	"product",
 	"propulsion",
 	"qa",
+	"quality",
 	"quality assurance",
 	"recruiter",
 	"rf",

@@ -41,7 +41,7 @@ func (rrs *RemoteRocketshipScraper) Name() string {
 func (rrs *RemoteRocketshipScraper) getJobsRequest() (*client.Response, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	url := "https://www.remoterocketship.com/remote-jobs/?page=1&sort=DateAdded&jobTitle=scraping%2Ccrawling%2Cscraper%2Ccrawler&locations=Europe%2CSpain"
+	url := "https://www.remoterocketship.com/remote-jobs/?page=1&sort=DateAdded&jobTitle=scraping%2Ccrawling%2Cscraper%2Ccrawler%2Canti-bot%2Ccaptcha&locations=Europe%2CSpain"
 	return rrs.Session.Get(ctx, url, nil)
 
 }
